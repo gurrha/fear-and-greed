@@ -7,6 +7,7 @@ pipeline can be tested offline; anything it produces is flagged demo=True.
 from __future__ import annotations
 
 import io
+import os
 import zlib
 import time
 from dataclasses import dataclass, field
@@ -132,6 +133,20 @@ class LiveProvider(Provider):
         return out
 
     def _fred(self, series, years):
+        key = os.environ.get("FRED_API_KEY")
+        if key:  # official API: more reliable from cloud runners than the CSV download
+            try:
+                start = (date.today() - timedelta(days=365 * years + 30)).isoformat()
+                r = self._get("https://api.stlouisfed.org/fred/series/observations",
+                              params={"series_id": series, "api_key": key, "file_type": "json",
+                                      "observation_start": start})
+                obs = r.json()["observations"]
+                s = pd.Series({pd.Timestamp(o["date"]): pd.to_numeric(o["value"], errors="coerce") for o in obs}).dropna()
+                if len(s) > 30:
+                    self.log.record(f"fred-api:{series}", True, f"{len(s)} rows")
+                    return s.sort_index()
+            except Exception as e:
+                self.log.record(f"fred-api:{series}", False, str(e)[:120].replace(key, "***"))
         try:
             start = (date.today() - timedelta(days=365 * years + 30)).isoformat()
             r = self._get("https://fred.stlouisfed.org/graph/fredgraph.csv",

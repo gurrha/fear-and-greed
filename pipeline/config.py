@@ -38,7 +38,7 @@ DK_BASKET = ["NOVO-B.CO", "MAERSK-B.CO", "DSV.CO", "ORSTED.CO", "CARL-B.CO",
              "DANSKE.CO", "COLO-B.CO", "VWS.CO", "GMAB.CO", "PNDORA.CO"]
 FI_BASKET = ["NOKIA.HE", "NDA-FI.HE", "KNEBV.HE", "SAMPO.HE", "UPM.HE",
              "FORTUM.HE", "NESTE.HE", "STERV.HE", "WRT1V.HE", "ELISA.HE"]
-IS_BASKET = ["ARION.IC", "ISB.IC", "KVIKA.IC", "HAGA.IC", "SIMINN.IC"]
+IS_BASKET = ["ARION.IC", "ISB.IC", "KVIKA.IC", "HAGA.IC"]
 
 # Country indices; first symbol that returns data wins.
 NORDIC_COUNTRY_INDEX = {
