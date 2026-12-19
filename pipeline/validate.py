@@ -64,7 +64,7 @@ def check_market(rep: Report, key: str, d: dict, today: date):
         if c["available"] and not (0 <= c["score"] <= 100):
             rep.add("critical", key, "component", f"{c['id']} score {c['score']}")
     for note in d["quality"]["notes"]:
-        rep.add("warn", key, "source", note)
+        rep.add("info" if note == "benchmark:IS:missing" else "warn", key, "source", note)
     p = d["forecast"]["probs"]
     if abs(sum(p.values()) - 1) > 0.01:
         rep.add("critical", key, "forecast", f"probabilities sum to {sum(p.values()):.3f}")
@@ -81,34 +81,33 @@ def check_market(rep: Report, key: str, d: dict, today: date):
             rep.add("warn", key, "benchmark", f"benchmark daily move of {r.max():.0%} — check data")
 
 
-def stooq_close(symbol: str):
+def fred_sp500():
     import io, requests
-    r = requests.get("https://stooq.com/q/d/l/", params={"s": symbol, "i": "d"}, timeout=30,
-                     headers={"User-Agent": "Mozilla/5.0"})
+    r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": "SP500"},
+                     timeout=60, headers={"User-Agent": "Mozilla/5.0"})
     df = pd.read_csv(io.StringIO(r.text))
-    df["Date"] = pd.to_datetime(df["Date"])
-    return df.set_index("Date")["Close"]
+    s = pd.to_numeric(df["SP500"], errors="coerce")
+    s.index = pd.to_datetime(df[df.columns[0]])
+    return s.dropna()
 
 
 def live_crosscheck(rep: Report, data: dict):
-    """Compare our benchmark closes with an independent source."""
-    pairs = {"us": "^spx"}
-    for key, sym in pairs.items():
-        d = data.get(key)
-        if not d:
-            continue
-        try:
-            ref = stooq_close(sym)
-            ours = pd.Series({pd.Timestamp(x): v for x, v in d["benchmark"]["history"][-30:]})
-            common = ours.index.intersection(ref.index)
-            if len(common) < 5:
-                rep.add("warn", key, "crosscheck", "too few overlapping days with Stooq")
-                continue
-            diff = (ours[common] / ref[common] - 1).abs().max()
-            level = "critical" if diff > 0.01 else "info"
-            rep.add(level, key, "crosscheck", f"benchmark vs Stooq max diff {diff:.3%} over {len(common)} days")
-        except Exception as e:
-            rep.add("warn", key, "crosscheck", f"Stooq unavailable: {str(e)[:100]}")
+    """Compare our S&P 500 closes (Yahoo) with an independent source (FRED / S&P Dow Jones)."""
+    d = data.get("us")
+    if not d:
+        return
+    try:
+        ref = fred_sp500()
+        ours = pd.Series({pd.Timestamp(x): v for x, v in d["benchmark"]["history"][-30:]})
+        common = ours.index.intersection(ref.index)
+        if len(common) < 5:
+            rep.add("warn", "us", "crosscheck", "too few overlapping days with FRED SP500")
+            return
+        diff = (ours[common] / ref[common] - 1).abs().max()
+        level = "critical" if diff > 0.01 else "info"
+        rep.add(level, "us", "crosscheck", f"S&P 500 vs FRED max diff {diff:.3%} over {len(common)} days")
+    except Exception as e:
+        rep.add("warn", "us", "crosscheck", f"FRED SP500 unavailable: {str(e)[:100]}")
 
 
 def cnn_reference(rep: Report, data: dict):

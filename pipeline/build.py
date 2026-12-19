@@ -158,6 +158,8 @@ def main():
     s = write(provider, Path(a.out))
     print(json.dumps({k: v for k, v in s.items() if k != "fetch_log"}, indent=1)[:2000])
     print("failed sources:", len(s["fetch_log"]["failed"]))
+    for f in s["fetch_log"]["failed"]:
+        print("  -", f["source"], f["detail"])
     if s["errors"]:
         raise SystemExit(f"markets failed: {list(s['errors'])}")
 

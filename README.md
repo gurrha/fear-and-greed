@@ -42,7 +42,7 @@ Norden räknar Sverige, Norge, Danmark, Finland och Island med lika vikt. Om ett
 ## Förtroende och kontroller
 
 - `python -m pipeline.validate` stoppar publicering om något värde är orimligt, om datan är gammal, om för få indikatorer finns eller om den ser ut som testdata. Då ligger gårdagens version kvar och en *issue* skapas.
-- S&P 500 i appen stäms av mot en oberoende källa (Stooq) vid varje uppdatering.
+- S&P 500 i appen stäms av mot en oberoende källa (FRED, från S&P Dow Jones Indices) vid varje uppdatering.
 - Veckorevisionen jämför också USA-indexet med CNN:s siffra, som en privat rimlighetskontroll i rapporten. CNN:s siffra visas aldrig i appen.
 - Testerna (`pytest`) kontrollerar bland annat att inget använder framtida data (ingen *look-ahead*).
 

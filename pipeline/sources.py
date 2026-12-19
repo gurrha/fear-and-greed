@@ -57,6 +57,7 @@ class LiveProvider(Provider):
     def __init__(self, retries: int = 3):
         super().__init__()
         self.retries = retries
+        self._cache = {}
         import requests  # noqa: F401  (fail early if missing)
 
     def _get(self, url, **kw):
@@ -64,7 +65,7 @@ class LiveProvider(Provider):
         last = None
         for attempt in range(self.retries):
             try:
-                r = requests.get(url, headers=UA, timeout=30, **kw)
+                r = requests.get(url, headers=UA, timeout=60, **kw)
                 if r.status_code == 200:
                     return r
                 last = f"HTTP {r.status_code}"
@@ -98,13 +99,39 @@ class LiveProvider(Provider):
                     closes[s] = c
                     vols[s] = sub["Volume"].reindex(c.index)
                     self.log.record(f"yahoo:{s}", True, f"{len(c)} rows")
+                except Exception:
+                    pass
+        # second chance, one symbol at a time (batch downloads drop symbols now and then)
+        for s in symbols:
+            if s in closes:
+                continue
+            err = "no data"
+            for attempt in range(self.retries):
+                try:
+                    h = yf.Ticker(s).history(period=f"{years}y", interval="1d", auto_adjust=True)
+                    c = h["Close"].dropna()
+                    if len(c) >= 30:
+                        closes[s], vols[s] = c, h["Volume"].reindex(c.index)
+                        self.log.record(f"yahoo:{s}", True, f"{len(c)} rows (retry)")
+                        break
+                    err = "too few rows"
                 except Exception as e:
-                    self.log.record(f"yahoo:{s}", False, str(e)[:120])
+                    err = str(e)[:120]
+                time.sleep(1.5 * (attempt + 1))
+            else:
+                self.log.record(f"yahoo:{s}", False, err)
         close = _clean_index(pd.DataFrame(closes)) if closes else pd.DataFrame()
         vol = _clean_index(pd.DataFrame(vols)) if vols else pd.DataFrame()
         return close, vol
 
     def fred(self, series, years):
+        key = ("fred", series)
+        if key in self._cache:
+            return self._cache[key]
+        self._cache[key] = out = self._fred(series, years)
+        return out
+
+    def _fred(self, series, years):
         try:
             start = (date.today() - timedelta(days=365 * years + 30)).isoformat()
             r = self._get("https://fred.stlouisfed.org/graph/fredgraph.csv",
@@ -121,6 +148,12 @@ class LiveProvider(Provider):
             return None
 
     def riksbank(self, series, years):
+        key = ("riksbank", series)
+        if key not in self._cache:
+            self._cache[key] = self._riksbank(series, years)
+        return self._cache[key]
+
+    def _riksbank(self, series, years):
         try:
             start = (date.today() - timedelta(days=365 * years + 30)).isoformat()
             end = date.today().isoformat()

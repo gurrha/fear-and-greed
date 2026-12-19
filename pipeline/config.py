@@ -69,7 +69,8 @@ MARKETS = {
         "options": {"kind": "fx", "pairs": ["EURSEK=X", "EURNOK=X"]},
         "safe_haven": {"kind": "yield", "source": "riksbank", "series": "SEGVB10YC",
                        "duration": 8.0, "name": "Swedish 10y government bond"},
-        "junk": {"kind": "fred", "series": "BAMLHE00EHYIOAS", "name": "Euro high yield spread"},
+        "junk": {"kind": "fred", "series": "BAMLHE00EHYIOAS", "fallback_etf": ["IHYG.L", "IEAC.L"],
+                 "name": "Euro high yield spread"},
     },
     "se": {
         "name": {"en": "Sweden", "sv": "Sverige"},
@@ -79,7 +80,8 @@ MARKETS = {
         "options": {"kind": "fx", "pairs": ["EURSEK=X"]},
         "safe_haven": {"kind": "yield", "source": "riksbank", "series": "SEGVB10YC",
                        "duration": 8.0, "name": "Swedish 10y government bond"},
-        "junk": {"kind": "fred", "series": "BAMLHE00EHYIOAS", "name": "Euro high yield spread"},
+        "junk": {"kind": "fred", "series": "BAMLHE00EHYIOAS", "fallback_etf": ["IHYG.L", "IEAC.L"],
+                 "name": "Euro high yield spread"},
     },
 }
 

@@ -187,7 +187,7 @@ def compute_market(key: str, provider, years: int = C.LOOKBACK_YEARS) -> dict:
         if hy is not None and ig is not None:
             d = (hy.pct_change(20) - ig.pct_change(20)) * 100
             comps["junk"] = dict(raw=d, lines={"main": d},
-                                 labels={"main": "HYG minus IEF, 20d %"}, unit="pct")
+                                 labels={"main": f"{j['fallback_etf'][0]} minus {j['fallback_etf'][1]}, 20d %"}, unit="pct")
             substitutions.append("junk->etf")
     if "junk" not in comps:
         notes.append("junk:missing")

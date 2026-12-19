@@ -131,6 +131,15 @@ def test_missing_source_degrades_gracefully():
             return None
 
     res = engine.compute_market("se", NoFred(seed=2, end="2026-12-18"))
-    assert "junk" not in res["comps"] and "safe_haven" not in res["comps"]
-    assert "junk:missing" in res["notes"]
+    assert "safe_haven" not in res["comps"] and "safe_haven:missing" in res["notes"]
+    assert "junk" in res["comps"] and "junk->etf" in res["substitutions"]  # ETF fallback kicks in
     assert res["composite"].between(0, 100).all()
+
+
+def test_fred_and_riksbank_are_fetched_once_per_build():
+    from pipeline.sources import LiveProvider
+    p = LiveProvider.__new__(LiveProvider)
+    p._cache, calls = {}, []
+    p._fred = lambda s, y: calls.append(s) or pd.Series([1.0])
+    p.fred("X", 10); p.fred("X", 10)
+    assert calls == ["X"]
