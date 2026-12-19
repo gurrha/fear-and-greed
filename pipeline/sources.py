@@ -59,6 +59,9 @@ class LiveProvider(Provider):
         super().__init__()
         self.retries = retries
         self._cache = {}
+        # The FRED CSV download is often refused from cloud runners. Mixing it with the
+        # ETF fallback would make the index jump between runs, so use FRED only via the API.
+        self.allow_fred_csv = False
         import requests  # noqa: F401  (fail early if missing)
 
     def _get(self, url, **kw):
@@ -85,7 +88,7 @@ class LiveProvider(Provider):
                 try:
                     data = yf.download(chunk, period=f"{years}y", interval="1d",
                                        auto_adjust=True, progress=False,
-                                       group_by="ticker", threads=True)
+                                       group_by="ticker", threads=False)
                     break
                 except Exception:
                     time.sleep(3 * (attempt + 1))
@@ -112,7 +115,12 @@ class LiveProvider(Provider):
                     h = yf.Ticker(s).history(period=f"{years}y", interval="1d", auto_adjust=True)
                     c = h["Close"].dropna()
                     if len(c) >= 30:
-                        closes[s], vols[s] = c, h["Volume"].reindex(c.index)
+                        idx = pd.to_datetime(c.index)
+                        if idx.tz is not None:
+                            idx = idx.tz_localize(None)
+                        c = pd.Series(c.to_numpy(), index=idx.normalize())
+                        v = pd.Series(h["Volume"].to_numpy(), index=c.index)
+                        closes[s], vols[s] = c, v
                         self.log.record(f"yahoo:{s}", True, f"{len(c)} rows (retry)")
                         break
                     err = "too few rows"
@@ -134,6 +142,9 @@ class LiveProvider(Provider):
 
     def _fred(self, series, years):
         key = os.environ.get("FRED_API_KEY")
+        if not key and not self.allow_fred_csv:
+            self.log.record(f"fred:{series}", True, "skipped: no FRED_API_KEY, using ETF measure")
+            return None
         if key:  # official API: more reliable from cloud runners than the CSV download
             try:
                 start = (date.today() - timedelta(days=365 * years + 30)).isoformat()

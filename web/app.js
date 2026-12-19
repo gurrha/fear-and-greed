@@ -116,7 +116,7 @@ const COMP = {
     options: { t: "Options: short vs long-term fear", tfx: "Currency risk appetite", us: "Near-term expected volatility (VIX) divided by three-month expected volatility. Above 1 means investors pay up for short-term protection, a sign of fear.", nordic: "The Swedish and Norwegian krona against the euro. Nordic currencies weaken when investors get nervous and strengthen when they take on risk. Used here because there is no free Nordic options data.", se: "The Swedish krona against the euro. The krona usually weakens when investors get nervous and strengthens when they take on risk. Used here because there is no free Swedish options data." },
     volatility: { t: "Market volatility", us: "The VIX volatility index against its 50-day average. Rising volatility signals fear.", other: "How much the market actually moved over the last 20 days against its 50-day average. There is no free Nordic VIX, so actual movement is used. Rising volatility signals fear." },
     safe_haven: { t: "Safe haven demand", us: "Stock returns minus US Treasury bond returns over 20 days. Investors fleeing to bonds is a sign of fear.", other: "Stock returns minus the return on Swedish 10-year government bonds over 20 days. Investors fleeing to bonds is a sign of fear." },
-    junk: { t: "Junk bond demand", us: "The extra yield investors demand to hold US high-yield bonds instead of safer ones. A narrow spread means they are relaxed about risk.", other: "The extra yield on European high-yield bonds. A narrow spread means investors are relaxed about risk." },
+    junk: { t: "Junk bond demand", etf: "High-yield bonds against investment-grade bonds over 20 days, using bond funds. When risky bonds do better, investors are relaxed about risk.", us: "The extra yield investors demand to hold US high-yield bonds instead of safer ones. A narrow spread means they are relaxed about risk.", other: "The extra yield on European high-yield bonds. A narrow spread means investors are relaxed about risk." },
   },
   sv: {
     momentum: { t: "Marknadsmomentum", us: "S&P 500 mot sitt 125-dagars snitt. Långt över snittet betyder att investerarna är trygga, under betyder att de är försiktiga.", nordic: "De nordiska börserna mot sitt 125-dagars snitt. Långt över signalerar trygghet, under signalerar försiktighet.", se: "Stockholmsbörsen (OMXSPI) mot sitt 125-dagars snitt. Långt över signalerar trygghet, under signalerar försiktighet." },
@@ -125,7 +125,7 @@ const COMP = {
     options: { t: "Optioner: kort mot lång oro", tfx: "Valutans riskaptit", us: "Förväntad volatilitet på kort sikt (VIX) delat med tremånadersvolatiliteten. Över 1 betyder att investerare betalar för skydd på kort sikt, ett tecken på rädsla.", nordic: "Svenska och norska kronan mot euron. Nordiska valutor försvagas när investerare blir nervösa och stärks när de tar risk. Används eftersom det inte finns fri nordisk optionsdata.", se: "Svenska kronan mot euron. Kronan brukar försvagas när investerare blir nervösa och stärkas när de tar risk. Används eftersom det inte finns fri svensk optionsdata." },
     volatility: { t: "Marknadsvolatilitet", us: "Volatilitetsindexet VIX mot sitt 50-dagars snitt. Stigande volatilitet signalerar rädsla.", other: "Hur mycket marknaden faktiskt rört sig senaste 20 dagarna mot sitt 50-dagars snitt. Det finns ingen fri nordisk VIX, så verklig rörelse används. Stigande volatilitet signalerar rädsla." },
     safe_haven: { t: "Efterfrågan på säkra hamnar", us: "Aktieavkastning minus avkastning på amerikanska statsobligationer, 20 dagar. När investerare flyr till obligationer är det ett tecken på rädsla.", other: "Aktieavkastning minus avkastning på svenska tioåriga statsobligationer, 20 dagar. När investerare flyr till obligationer är det ett tecken på rädsla." },
-    junk: { t: "Efterfrågan på skräpobligationer", us: "Den extra ränta investerare kräver för amerikanska högavkastande obligationer jämfört med säkrare. Smal spread betyder att de är avslappnade inför risk.", other: "Den extra räntan på europeiska högavkastande obligationer. Smal spread betyder att investerarna är avslappnade inför risk." },
+    junk: { t: "Efterfrågan på skräpobligationer", etf: "Högavkastande obligationer mot obligationer med hög kreditvärdighet, 20 dagar, mätt med obligationsfonder. När de riskfyllda går bättre är investerarna avslappnade inför risk.", us: "Den extra ränta investerare kräver för amerikanska högavkastande obligationer jämfört med säkrare. Smal spread betyder att de är avslappnade inför risk.", other: "Den extra räntan på europeiska högavkastande obligationer. Smal spread betyder att investerarna är avslappnade inför risk." },
   },
 };
 
@@ -134,7 +134,7 @@ const LBL = { sv: { "125d MA": "125 dagars snitt", "50d MA": "50 dagars snitt", 
   "US high yield spread (%)": "Spread, amerikanska högränteobl. (%)", "Euro high yield spread (%)": "Spread, europeiska högränteobl. (%)", "HYG minus IEF, 20d %": "HYG minus IEF, 20 d %", "Nordic composite": "Nordiskt sammanvägt index" },
   en: { "125d MA": "125-day average", "50d MA": "50-day average", "net % near 52w high": "Net % near 52-week high", "net up-volume (19d EMA)": "Net up-volume (19 days)",
   "realised vol 20d": "Actual volatility, 20 days", "stocks minus bonds, 20d %": "Stocks minus bonds, 20 days %", "Nordic composite": "Nordic composite index" } };
-const lbl = x => (LBL[state.lang] && LBL[state.lang][x]) || x;
+const lbl = x => (LBL[state.lang] && LBL[state.lang][x]) || (state.lang === "sv" ? x.replace(", 20d %", ", 20 d %") : x.replace(", 20d %", ", 20 days %"));
 
 /* ---------- state ---------- */
 const store = {
@@ -497,8 +497,9 @@ function renderAnalogs(d, main) {
   main.appendChild(sec);
 }
 
-function compText(id, market) {
+function compText(id, market, subs = []) {
   const c = COMP[state.lang][id];
+  if (id === "junk" && subs.includes("junk->etf")) return { title: c.t, body: c.etf };
   const fam = market === "us" ? "us" : "other";
   const title = (id === "options" && market !== "us") ? c.tfx : c.t;
   const body = c[market] || c[fam] || c.all;
@@ -511,7 +512,7 @@ function renderComponents(d, main) {
   sec.appendChild(el("h2", {}, L.compTitle));
   sec.appendChild(el("p", { class: "lead" }, L.compLead));
   d.components.forEach(c => {
-    const { title, body } = compText(c.id, d.market);
+    const { title, body } = compText(c.id, d.market, d.quality.substitutions);
     const box = el("div", { class: "comp" });
     if (!c.available) {
       box.innerHTML = `<div class="comphead"><h3>${esc(title)}</h3></div><p>${esc(body)}</p><p class="meta">${L.unavailable}</p>`;

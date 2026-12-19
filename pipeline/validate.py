@@ -110,6 +110,29 @@ def live_crosscheck(rep: Report, data: dict):
         rep.add("warn", "us", "crosscheck", f"FRED SP500 unavailable: {str(e)[:100]}")
 
 
+def published_consistency(rep: Report, data: dict):
+    """Same date, same index: a rebuilt value must not jump versus what is already live."""
+    import requests
+    base = os.environ.get("PAGES_URL")
+    if not base:
+        return
+    for key, d in data.items():
+        try:
+            live = requests.get(f"{base.rstrip('/')}/data/{key}.json", timeout=30).json()
+        except Exception:
+            continue
+        if live.get("demo"):
+            continue
+        old = dict(map(tuple, live["history"][-30:]))
+        new = dict(map(tuple, d["history"][-30:]))
+        common = [x for x in new if x in old]
+        if not common:
+            continue
+        diff = max(abs(new[x] - old[x]) for x in common)
+        level = "warn" if diff > 3 else "info"
+        rep.add(level, key, "consistency", f"max change vs published values for the same dates: {diff:.1f} points")
+
+
 def cnn_reference(rep: Report, data: dict):
     """Private sanity check only: how close is our US index to CNN's? Never published in the app."""
     import requests
@@ -164,6 +187,7 @@ def run(data_dir: Path = DATA, today: date | None = None, live=False, cnn=False)
         rep.add("critical", key, "build", err)
     if live:
         live_crosscheck(rep, data)
+        published_consistency(rep, data)
     if cnn and "us" in data:
         cnn_reference(rep, data)
     (data_dir / "audit.json").write_text(json.dumps(
