@@ -1,0 +1,40 @@
+name: Daily data update
+on:
+  schedule:
+    - cron: "50 16 * * 1-5"   # after the Nordic close
+    - cron: "40 21 * * 1-5"   # after the US close
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  issues: write
+concurrency: { group: pages, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - name: Build index from live market data
+        run: python -m pipeline.build
+      - name: Validate before publishing
+        run: python -m pipeline.validate --live-crosscheck
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: web }
+      - name: Open an issue if the data failed validation
+        if: failure()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          [ -f AUDIT.md ] || echo "Build failed before validation. See the run log." > AUDIT.md
+          gh issue create --title "Data update failed $(date -u +%F)" --label data-alert --body-file AUDIT.md \
+            || gh issue create --title "Data update failed $(date -u +%F)" --body-file AUDIT.md
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
