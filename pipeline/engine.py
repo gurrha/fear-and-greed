@@ -102,14 +102,13 @@ def compute_market(key: str, provider, years: int = C.LOOKBACK_YEARS) -> dict:
     comps["strength"] = dict(raw=strength, lines={"main": strength},
                              labels={"main": "net % near 52w high"}, unit="pct")
 
-    # 3 Breadth: volume-weighted advancing minus declining (McClellan-style smoothing)
-    bv = vol.reindex(columns=basket)
-    rel = bv / bv.rolling(50, min_periods=20).mean().replace(0, np.nan)
-    signed = np.sign(bc.pct_change()) * rel
-    daily = signed.mean(axis=1, skipna=True)
+    # 3 Breadth: advancing minus declining stocks (McClellan-style smoothing).
+    # Price-only on purpose: the latest day's volume is often revised by the data
+    # provider afterwards, which made a volume-weighted version jump between runs.
+    daily = np.sign(bc.pct_change()).where(bc.notna() & bc.shift(1).notna()).mean(axis=1, skipna=True)
     breadth = daily.ewm(span=19, min_periods=19).mean() * 100
     comps["breadth"] = dict(raw=breadth, lines={"main": breadth},
-                            labels={"main": "net up-volume (19d EMA)"}, unit="osc")
+                            labels={"main": "net advancing (19d EMA)"}, unit="osc")
 
     # 4 Options / currency risk appetite
     o = market["options"]

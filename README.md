@@ -29,7 +29,7 @@ Varje indikator jämförs med det senaste året: hur många standardavvikelser d
 |---|---|---|
 | Momentum | S&P 500 mot 125 dagars snitt | Nordiskt index / OMXSPI mot 125 dagars snitt |
 | Kursstyrka | 50 stora bolag nära 52v-högsta minus nära 52v-lägsta | Samma, med 45 nordiska / 30 svenska bolag |
-| Kursbredd | Volym i stigande minus fallande aktier (19 d) | Samma |
+| Kursbredd | Andel stigande minus fallande aktier (19 d) | Samma |
 | Optioner | VIX / VIX3M (5 d snitt) | *Ersatt:* kronan (SEK, NOK) mot euro, eftersom fri nordisk optionsdata saknas |
 | Volatilitet | VIX mot 50 dagars snitt | *Ersatt:* verklig volatilitet 20 d mot 50 d, eftersom fri nordisk VIX saknas |
 | Säkra hamnar | Aktier minus TLT, 20 d | Aktier minus svensk 10-årig statsobligation (Riksbanken), 20 d |

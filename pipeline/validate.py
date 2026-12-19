@@ -83,6 +83,13 @@ def check_market(rep: Report, key: str, d: dict, today: date):
 
 def fred_sp500():
     import io, requests
+    key = os.environ.get("FRED_API_KEY")
+    if key:
+        r = requests.get("https://api.stlouisfed.org/fred/series/observations", timeout=60,
+                         params={"series_id": "SP500", "api_key": key, "file_type": "json",
+                                 "observation_start": (date.today().replace(day=1) - pd.Timedelta(days=90)).isoformat()})
+        obs = r.json()["observations"]
+        return pd.Series({pd.Timestamp(o["date"]): pd.to_numeric(o["value"], errors="coerce") for o in obs}).dropna()
     r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": "SP500"},
                      timeout=60, headers={"User-Agent": "Mozilla/5.0"})
     df = pd.read_csv(io.StringIO(r.text))
@@ -107,7 +114,7 @@ def live_crosscheck(rep: Report, data: dict):
         level = "critical" if diff > 0.01 else "info"
         rep.add(level, "us", "crosscheck", f"S&P 500 vs FRED max diff {diff:.3%} over {len(common)} days")
     except Exception as e:
-        rep.add("warn", "us", "crosscheck", f"FRED SP500 unavailable: {str(e)[:100]}")
+        rep.add("warn", "us", "crosscheck", f"FRED SP500 unavailable: {str(e)[:100]}".replace(os.environ.get("FRED_API_KEY") or "\0", "***"))
 
 
 def published_consistency(rep: Report, data: dict):
