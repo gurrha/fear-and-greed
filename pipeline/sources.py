@@ -45,6 +45,16 @@ class Provider:
         raise NotImplementedError
 
 
+def _norm(series):
+    """tz-naive, date-only index without duplicates, so series from any source line up."""
+    s = series.copy()
+    idx = pd.to_datetime(s.index)
+    if getattr(idx, "tz", None) is not None:
+        idx = idx.tz_localize(None)
+    s.index = idx.normalize()
+    return s[~s.index.duplicated(keep="last")].sort_index()
+
+
 def _clean_index(df):
     idx = pd.to_datetime(df.index)
     if getattr(idx, "tz", None) is not None:
@@ -79,8 +89,21 @@ class LiveProvider(Provider):
         raise RuntimeError(last)
 
     def prices(self, symbols, years):
+        """Fetch daily closes and volumes; symbols already fetched in this run come from memory."""
+        want = list(dict.fromkeys(symbols))
+        cache = self._cache.setdefault(("prices", years), {})
+        missing = [s for s in want if s not in cache]
+        if missing:
+            c, v = self._download(missing, years)
+            for s in missing:
+                cache[s] = (_norm(c[s]), _norm(v[s])) if s in c else None
+        got = {s: cache[s] for s in want if cache.get(s) is not None}
+        close = pd.DataFrame({s: cv[0] for s, cv in got.items()})
+        vol = pd.DataFrame({s: cv[1] for s, cv in got.items()})
+        return _clean_index(close) if len(close.columns) else close, _clean_index(vol) if len(vol.columns) else vol
+
+    def _download(self, symbols, years):
         import yfinance as yf
-        symbols = list(dict.fromkeys(symbols))
         closes, vols = {}, {}
         for chunk_start in range(0, len(symbols), 40):
             chunk = symbols[chunk_start:chunk_start + 40]
@@ -129,9 +152,7 @@ class LiveProvider(Provider):
                 time.sleep(1.5 * (attempt + 1))
             else:
                 self.log.record(f"yahoo:{s}", False, err)
-        close = _clean_index(pd.DataFrame(closes)) if closes else pd.DataFrame()
-        vol = _clean_index(pd.DataFrame(vols)) if vols else pd.DataFrame()
-        return close, vol
+        return closes, vols
 
     def fred(self, series, years):
         key = ("fred", series)

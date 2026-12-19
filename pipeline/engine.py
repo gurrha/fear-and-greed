@@ -24,10 +24,34 @@ def first_available(close: pd.DataFrame, symbols):
 
 def zscore_to_score(raw: pd.Series, window: int = C.ZSCORE_WINDOW) -> pd.Series:
     """Map a series to 0-100 by how unusual today's value is versus the past year."""
-    mu = raw.rolling(window, min_periods=int(window * 0.8)).mean()
-    sd = raw.rolling(window, min_periods=int(window * 0.8)).std()
+    mp = min(int(window * 0.8), 200)
+    mu = raw.rolling(window, min_periods=mp).mean()
+    sd = raw.rolling(window, min_periods=mp).std()
     z = ((raw - mu) / sd.replace(0, np.nan)).clip(-3.5, 3.5)
     return pd.Series(100 * norm.cdf(z), index=raw.index)
+
+
+def resolve_basket(basket):
+    """A basket is a list of symbols, or 'sp500' / 'sp500_nyse' for the full index list."""
+    if isinstance(basket, (list, tuple)):
+        return list(basket)
+    import csv
+    from pathlib import Path
+    rows = list(csv.DictReader(open(Path(__file__).parent / "data" / "sp500.csv")))
+    if basket == "sp500_nyse":
+        rows = [r for r in rows if r["exchange"] == "NYSE"]
+    return [r["symbol"] for r in rows]
+
+
+def apply_overrides(market: dict, overrides: dict | None) -> dict:
+    import copy
+    m = copy.deepcopy(market)
+    for k, v in (overrides or {}).items():
+        if k == "safe_haven_symbols":
+            m["safe_haven"]["symbols"] = v
+        elif k != "window":
+            m[k] = v
+    return m
 
 
 def symbols_for(market: dict) -> list[str]:
@@ -35,7 +59,7 @@ def symbols_for(market: dict) -> list[str]:
     syms = list(b.get("symbols", []))
     for alts in b.get("composite", {}).values():
         syms += alts
-    syms += market["basket"]
+    syms += resolve_basket(market["basket"])
     v, o, s, j = market["volatility"], market["options"], market["safe_haven"], market["junk"]
     if v["kind"] == "implied":
         syms += v["symbols"]
@@ -70,8 +94,10 @@ def benchmark_series(close: pd.DataFrame, market: dict, notes: list):
     raise RuntimeError(f"benchmark missing: {b.get('symbols')}")
 
 
-def compute_market(key: str, provider, years: int = C.LOOKBACK_YEARS) -> dict:
-    market = C.MARKETS[key]
+def compute_market(key: str, provider, years: int = C.LOOKBACK_YEARS, overrides: dict | None = None) -> dict:
+    market = apply_overrides(C.MARKETS[key], overrides)
+    window = (overrides or {}).get("window", market.get("window", C.ZSCORE_WINDOW))
+    market_basket = resolve_basket(market["basket"])
     notes: list[str] = []
     substitutions: list[str] = []
     close, vol = provider.prices(symbols_for(market), years)
@@ -89,8 +115,8 @@ def compute_market(key: str, provider, years: int = C.LOOKBACK_YEARS) -> dict:
                              labels={"main": bench_name, "ref": "125d MA"}, unit="index")
 
     # 2 Strength: share of basket near 52-week highs minus near lows
-    basket = [s for s in market["basket"] if s in close and close[s].notna().sum() > 300]
-    missing_basket = sorted(set(market["basket"]) - set(basket))
+    basket = [s for s in market_basket if s in close and close[s].notna().sum() > 300]
+    missing_basket = sorted(set(market_basket) - set(basket))
     if missing_basket:
         notes.append("basket_missing:" + ",".join(missing_basket))
     bc = close[basket]
@@ -192,7 +218,7 @@ def compute_market(key: str, provider, years: int = C.LOOKBACK_YEARS) -> dict:
         notes.append("junk:missing")
 
     for c in comps.values():
-        c["score"] = zscore_to_score(c["raw"].reindex(cal))
+        c["score"] = zscore_to_score(c["raw"].reindex(cal), window)
 
     scores = pd.DataFrame({k: c["score"] for k, c in comps.items()})
     count = scores.notna().sum(axis=1)
