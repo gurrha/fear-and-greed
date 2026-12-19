@@ -64,7 +64,7 @@ def check_market(rep: Report, key: str, d: dict, today: date):
         if c["available"] and not (0 <= c["score"] <= 100):
             rep.add("critical", key, "component", f"{c['id']} score {c['score']}")
     for note in d["quality"]["notes"]:
-        rep.add("info" if note == "benchmark:IS:missing" else "warn", key, "source", note)
+        rep.add("warn", key, "source", note)
     p = d["forecast"]["probs"]
     if abs(sum(p.values()) - 1) > 0.01:
         rep.add("critical", key, "forecast", f"probabilities sum to {sum(p.values()):.3f}")

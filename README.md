@@ -28,14 +28,14 @@ Varje indikator jämförs med det senaste året: hur många standardavvikelser d
 | Indikator | USA | Norden / Sverige |
 |---|---|---|
 | Momentum | S&P 500 mot 125 dagars snitt | Nordiskt index / OMXSPI mot 125 dagars snitt |
-| Kursstyrka | 50 stora bolag nära 52v-högsta minus nära 52v-lägsta | Samma, med 50 nordiska / 30 svenska bolag |
+| Kursstyrka | 50 stora bolag nära 52v-högsta minus nära 52v-lägsta | Samma, med 45 nordiska / 30 svenska bolag |
 | Kursbredd | Volym i stigande minus fallande aktier (19 d) | Samma |
 | Optioner | VIX / VIX3M (5 d snitt) | *Ersatt:* kronan (SEK, NOK) mot euro, eftersom fri nordisk optionsdata saknas |
 | Volatilitet | VIX mot 50 dagars snitt | *Ersatt:* verklig volatilitet 20 d mot 50 d, eftersom fri nordisk VIX saknas |
 | Säkra hamnar | Aktier minus TLT, 20 d | Aktier minus svensk 10-årig statsobligation (Riksbanken), 20 d |
 | Skräpobligationer | ICE BofA US High Yield-spread (FRED) | ICE BofA Euro High Yield-spread (FRED) |
 
-Norden räknar Sverige, Norge, Danmark, Finland och Island med lika vikt. Om ett land saknar data hoppas det över, och det syns under *Datastatus*.
+Norden räknar Sverige, Norge, Danmark och Finland med lika vikt. Om ett land saknar data hoppas det över, och det syns under *Datastatus*.
 
 **Prognosen** är en ridge-regression på indexets nivå och trend, indikatorernas riktning och marknadens avkastning. Den tränas om varje dag. Träffsäkerheten testas *walk-forward*, alltså bara med data som fanns vid varje tidpunkt, och visas i appen tillsammans med den bästa enkla regeln. När modellen inte slår regeln visar appen *Låg säkerhet*.
 

@@ -38,15 +38,13 @@ DK_BASKET = ["NOVO-B.CO", "MAERSK-B.CO", "DSV.CO", "ORSTED.CO", "CARL-B.CO",
              "DANSKE.CO", "COLO-B.CO", "VWS.CO", "GMAB.CO", "PNDORA.CO"]
 FI_BASKET = ["NOKIA.HE", "NDA-FI.HE", "KNEBV.HE", "SAMPO.HE", "UPM.HE",
              "FORTUM.HE", "NESTE.HE", "STERV.HE", "WRT1V.HE", "ELISA.HE"]
-IS_BASKET = ["ARION.IC", "ISB.IC", "KVIKA.IC", "HAGA.IC"]
 
 # Country indices; first symbol that returns data wins.
 NORDIC_COUNTRY_INDEX = {
     "SE": ["^OMX", "^OMXSPI"],
     "NO": ["OBX.OL", "OSEBX.OL"],
-    "DK": ["^OMXC25", "^OMXC20"],
+    "DK": ["^OMXC25"],
     "FI": ["^OMXH25"],
-    "IS": ["^OMXI15", "^OMXIPI"],
 }
 
 MARKETS = {
@@ -62,9 +60,8 @@ MARKETS = {
     },
     "nordic": {
         "name": {"en": "Nordics", "sv": "Norden"},
-        "benchmark": {"composite": NORDIC_COUNTRY_INDEX, "symbols": ["^OMXN40"],
-                      "name": "Nordic composite"},
-        "basket": SE_BASKET[:15] + NO_BASKET + DK_BASKET + FI_BASKET + IS_BASKET,
+        "benchmark": {"composite": NORDIC_COUNTRY_INDEX, "name": "Nordic composite"},
+        "basket": SE_BASKET[:15] + NO_BASKET + DK_BASKET + FI_BASKET,
         "volatility": {"kind": "realized"},
         "options": {"kind": "fx", "pairs": ["EURSEK=X", "EURNOK=X"]},
         "safe_haven": {"kind": "yield", "source": "riksbank", "series": "SEGVB10YC",
