@@ -58,6 +58,13 @@ def _probs(pred, sigma):
     return p_up, 1 - p_up - p_down, p_down
 
 
+def _round_sum1(d, rest):
+    """Round to 3 decimals and let one entry absorb the rounding so they add up to exactly 1."""
+    out = {k: round(float(v), 3) for k, v in d.items()}
+    out[rest] = round(1 - sum(v for k, v in out.items() if k != rest), 3)
+    return out
+
+
 def _cls(v):
     return np.where(v > FLAT, 1, np.where(v < -FLAT, -1, 0))
 
@@ -142,8 +149,8 @@ def run(composite: pd.Series, scores: pd.DataFrame, bench: pd.Series) -> dict:
         expected=round(float(np.clip(now + pred, 0, 100)), 1),
         expected_change=round(pred, 1),
         range80=[round(float(np.clip(now + lo, 0, 100)), 1), round(float(np.clip(now + hi, 0, 100)), 1)],
-        probs={k: round(float(v), 3) for k, v in probs.items()},
-        probs_abs={"up": round(float(p_up), 3), "flat": round(float(p_flat), 3), "down": round(float(p_down), 3)},
+        probs=_round_sum1(probs, "hold"),
+        probs_abs=_round_sum1({"up": p_up, "flat": p_flat, "down": p_down}, "flat"),
         call=call,
         confidence=confidence,
         skill_vs_baseline=skill,

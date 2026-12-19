@@ -70,7 +70,7 @@ def test_forecast_probabilities_and_no_lookahead():
     p = SyntheticProvider(seed=9, end="2026-12-18")
     res = engine.compute_market("se", p)
     fc = forecast.run(res["composite"], res["scores"], res["bench"])
-    assert abs(sum(fc["probs"].values()) - 1) < 1e-6
+    assert abs(sum(fc["probs"].values()) - 1) < 1e-9 and abs(sum(fc["probs_abs"].values()) - 1) < 1e-9
     assert fc["call"] in ("continue", "hold", "reverse")
     assert fc["range80"][0] <= fc["expected"] <= fc["range80"][1]
     # truncating the future must not change an earlier forecast's inputs
