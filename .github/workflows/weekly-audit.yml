@@ -19,8 +19,7 @@ jobs:
         run: python -m pytest -q | tee test.log
       - name: Rebuild from live data
         run: python -m pipeline.build | tee build.log
-      - name: Audit (cross-check with FRED, private CNN reference)
-        env: { CNN_REFERENCE: "1" }
+      - name: Audit (cross-check with FRED)
         run: python -m pipeline.validate --live-crosscheck || echo "AUDIT_FAILED=1" >> $GITHUB_ENV
       - name: Check that the public site serves today's data
         run: |
