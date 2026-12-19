@@ -22,7 +22,7 @@ jobs:
         run: python -m pipeline.build
       - name: Validate before publishing
         run: python -m pipeline.validate --live-crosscheck
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: web }
       - name: Open an issue if the data failed validation
         if: failure()
