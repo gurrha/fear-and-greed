@@ -135,6 +135,9 @@ def write(provider, out: Path = OUT, markets=("us", "nordic", "se")) -> dict:
         except Exception as e:  # keep yesterday's file rather than publish garbage
             errors[key] = repr(e)[:300]
             continue
+        print(f"[{key}] {data['asof']} score {data['score']} | " + ", ".join(
+            f"{c['id']}={c['score'] if c['available'] else 'n/a'}" for c in data["components"])
+            + f" | subs={data['quality']['substitutions']}")
         (out / f"{key}.json").write_text(json.dumps(data, separators=(",", ":"), allow_nan=False))
         summary["markets"][key] = dict(
             score=data["score"], rating=data["rating"], asof=data["asof"],
